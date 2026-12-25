@@ -49,3 +49,6 @@ nav:
   - Channels:
       - Concept: channels/index.md
       - Internals: channels/internals.md
+  - The Super-Step Loop:
+      - Concept: super-step-loop/index.md
+      - Internals: super-step-loop/internals.md
