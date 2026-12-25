@@ -43,7 +43,15 @@ markdown_extensions:
   - toc:
       permalink: true
 nav:
-  - Home: index.md
+  - Architecture Overview:
+      - Overview: index.md
+      - Internals: overview/internals.md
+  - Channels:
+      - Concept: channels/index.md
+      - Internals: channels/internals.md
+  - The Super-Step Loop:
+      - Concept: super-step-loop/index.md
+      - Internals: super-step-loop/internals.md
   - State Schemas and Reducers:
       - Concept: state-schema/index.md
       - Internals: state-schema/internals.md
