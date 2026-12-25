@@ -1,6 +1,6 @@
-site_name: LangGraph Core Concepts
+site_name: LangGraph Internals
 site_url: https://boljo.github.io/langgraphdocs/
-site_description: Human-friendly documentation of LangGraph's core concepts, grounded in the real source.
+site_description: Architectural and source-level specification of the LangGraph Pregel runtime, channels, compilation, persistence, and streaming subsystems.
 repo_url: https://github.com/Boljo/langgraphdocs
 theme:
   name: material
@@ -18,6 +18,7 @@ theme:
   features:
     - content.code.copy
     - content.code.annotate
+    - content.tabs.link
     - navigation.sections
     - navigation.top
     - navigation.instant
@@ -26,13 +27,22 @@ markdown_extensions:
   - admonition
   - attr_list
   - md_in_html
+  - sane_lists
+  - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
-  - pymdownx.superfences
   - pymdownx.snippets
-  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - toc:
       permalink: true
 nav:
-  - Home: index.md
+  - Architecture Overview:
+      - Overview: index.md
+      - Internals: overview/internals.md
