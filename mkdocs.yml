@@ -76,3 +76,6 @@ nav:
   - Subgraphs:
       - Concept: subgraphs/index.md
       - Internals: subgraphs/internals.md
+  - Functional API:
+      - Concept: functional-api/index.md
+      - Internals: functional-api/internals.md
