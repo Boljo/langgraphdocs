@@ -73,3 +73,6 @@ nav:
   - Retries, Caching, and Timeouts:
       - Concept: retries-caching-timeouts/index.md
       - Internals: retries-caching-timeouts/internals.md
+  - Subgraphs:
+      - Concept: subgraphs/index.md
+      - Internals: subgraphs/internals.md
