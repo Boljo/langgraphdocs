@@ -79,3 +79,6 @@ nav:
   - Functional API:
       - Concept: functional-api/index.md
       - Internals: functional-api/internals.md
+  - Prebuilt Agent and End-to-End Trace:
+      - Concept: capstone-react-trace/index.md
+      - Internals: capstone-react-trace/internals.md
