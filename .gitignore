@@ -1,3 +1,10 @@
+# MkDocs build output
+site/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
 # Beads / Dolt files (added by bd init)
 .dolt/
 *.db
