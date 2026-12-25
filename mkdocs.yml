@@ -55,3 +55,6 @@ nav:
   - State Schemas and Reducers:
       - Concept: state-schema/index.md
       - Internals: state-schema/internals.md
+  - Graph to Pregel Compilation:
+      - Concept: compilation/index.md
+      - Internals: compilation/internals.md
