@@ -70,3 +70,6 @@ nav:
   - Streaming:
       - Concept: streaming/index.md
       - Internals: streaming/internals.md
+  - Retries, Caching, and Timeouts:
+      - Concept: retries-caching-timeouts/index.md
+      - Internals: retries-caching-timeouts/internals.md
