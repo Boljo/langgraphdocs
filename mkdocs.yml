@@ -64,3 +64,6 @@ nav:
   - Checkpointing and Persistence:
       - Concept: checkpointing/index.md
       - Internals: checkpointing/internals.md
+  - Interrupts, Replay, and Resume:
+      - Concept: interrupts/index.md
+      - Internals: interrupts/internals.md
