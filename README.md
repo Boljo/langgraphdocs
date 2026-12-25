@@ -1,20 +1,29 @@
-# LangGraph Core Concepts — Documentation Site
+# LangGraph Internals
 
-Human-friendly documentation of [LangGraph](https://github.com/langchain-ai/langgraph)'s
-core concepts, grounded in the real source and built with
-[MkDocs Material](https://squidfunk.github.io/mkdocs-material/).
+Architectural and source-level technical specification of the [LangGraph](https://github.com/langchain-ai/langgraph) runtime (`langgraph`, `langgraph-checkpoint`, and `langgraph-prebuilt`), covering Bulk Synchronous Parallel (BSP) super-step execution, channel algebra, graph-to-Pregel compilation, checkpoint persistence, interrupts, streaming, subgraphs, the functional API, and prebuilt ReAct tool execution.
 
-## Local development
+The 26-page Markdown corpus in `./docs/` is compiled to a static site by Astro (`astro@^6`) and published at <https://boljo.github.io/langgraphdocs/>.
+
+## Local Development
+
+Requires Node.js 24 (or `>= 22`).
 
 ```bash
-pip install -r requirements.txt
-mkdocs serve
+npm install
+npm run dev
 ```
 
-Then open <http://127.0.0.1:8000/>.
+The development server runs at <http://localhost:4321/langgraphdocs/>.
+
+## Production Build and Verification
+
+```bash
+npm run build
+npm run verify
+```
+
+`npm run build` outputs the static site to `./dist/`. `npm run verify` validates route completeness across all 26 pages, internal link and anchor resolution, syntax transformation integrity, and zero modifications to `./docs/`.
 
 ## Deployment
 
-Pushes to `master` trigger `.github/workflows/deploy.yml`, which builds the site
-and publishes it to GitHub Pages at <https://boljo.github.io/langgraphdocs/>.
-Pull requests are validated by `.github/workflows/ci.yml` (`mkdocs build --strict`).
+Pull requests against `master` run `.github/workflows/ci.yml` (`npm ci`, `npm run build`, `npm run verify`). Pushes to `master` trigger `.github/workflows/deploy.yml`, deploying `./dist/` to GitHub Pages.

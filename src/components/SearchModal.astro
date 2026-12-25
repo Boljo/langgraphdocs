@@ -1,0 +1,39 @@
+---
+import { BASE_PATH } from '../data/curriculum';
+---
+
+<dialog
+  class="search-modal"
+  data-search-modal
+  data-search-index-url={`${BASE_PATH}/search-index.json`}
+  aria-label="Search documentation"
+>
+  <div class="search-modal-header">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <input
+      type="search"
+      class="search-input"
+      data-search-input
+      aria-label="Search concepts, Pregel symbols, modules, or invariants"
+      placeholder="Search concepts, Pregel symbols, modules, or invariants…"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button type="button" class="search-close-btn" data-search-close aria-label="Close search">
+      ESC
+    </button>
+  </div>
+
+  <div class="search-results" data-search-results role="region" aria-label="Search results" aria-live="polite">
+    <div class="search-empty">Type to search across all 26 pages and Source Map symbols.</div>
+  </div>
+
+  <div class="search-modal-footer">
+    <span><kbd class="search-kbd">↑</kbd> <kbd class="search-kbd">↓</kbd> Navigate</span>
+    <span><kbd class="search-kbd">↵</kbd> Open</span>
+    <span><kbd class="search-kbd">ESC</kbd> Dismiss</span>
+  </div>
+</dialog>

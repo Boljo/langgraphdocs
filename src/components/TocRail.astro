@@ -1,0 +1,52 @@
+---
+import { type ConceptDef, type Tier, slugToUrl } from '../data/curriculum';
+import type { TocItem } from '../lib/markdown/pipeline';
+
+interface Props {
+  toc: TocItem[];
+  concept: ConceptDef;
+  tier: Tier;
+}
+
+const { toc, concept, tier } = Astro.props;
+const oppositeUrl =
+  tier === 'concept'
+    ? slugToUrl(concept.internalsSlug)
+    : slugToUrl(concept.conceptSlug);
+const oppositeLabel =
+  tier === 'concept' ? 'Switch to Source Internals →' : '← Switch to Concept Overview';
+---
+
+<aside class="toc-rail" aria-label="On this page">
+  {
+    toc.length > 0 && (
+      <>
+        <div class="toc-eyebrow">On this page</div>
+        <ul class="toc-list" data-toc-list>
+          {toc.map((item, idx) => (
+            <li>
+              <a
+                href={`#${item.id}`}
+                class:list={['toc-link', { 'is-active': idx === 0 }]}
+                data-toc-link={item.id}
+              >
+                {item.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
+  <div class="toc-lens-box">
+    <div class="toc-eyebrow">Depth Lens</div>
+    <a class="toc-switch-link" href={oppositeUrl}>
+      {oppositeLabel}
+    </a>
+    <button type="button" class="toc-back-top" data-scroll-top>
+      <span>Back to top</span>
+      <span aria-hidden="true">↑</span>
+    </button>
+  </div>
+</aside>

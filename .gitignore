@@ -1,17 +1,19 @@
-# MkDocs build output
-site/
-
-# Python caches
-__pycache__/
-*.py[cod]
-
-# Beads / Dolt files (added by bd init)
+# Gas City / Beads local state
+.beads/
 .dolt/
 *.db
 .beads-credential-key
-.beads/proxieddb/
 *.gate.lock*
 
-# Gas City
-.beads/*
-!.beads/identity.toml
+# Node & Astro build artifacts
+node_modules/
+dist/
+.astro/
+*.tsbuildinfo
+
+# Python / legacy artifacts & OS noise
+site/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
