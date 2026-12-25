@@ -1,0 +1,38 @@
+name: Documentation Accuracy / Source Drift
+description: Report a technical inaccuracy, outdated symbol signature, or misleading diagram in the 26-page reference.
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: affected_page
+    attributes:
+      label: Affected Page or Section URL
+      description: Source Markdown path or live site URL (including #section anchor if applicable).
+      placeholder: "docs/channels/internals.md or https://boljo.github.io/langgraphdocs/channels/internals/#source-map"
+    validations:
+      required: true
+
+  - type: input
+    id: upstream_reference
+    attributes:
+      label: Upstream Package, Version & Symbol Path
+      description: Specify the upstream LangGraph package version and module/symbol location that contradicts the current text.
+      placeholder: "langgraph 1.3.6 — libs/langgraph/langgraph/channels/binop.py::BinaryOperatorAggregate.update"
+    validations:
+      required: true
+
+  - type: textarea
+    id: discrepancy
+    attributes:
+      label: Current Claim vs. Upstream Behavior
+      description: Quote the statement, table row, code annotation, or diagram edge in question and explain how upstream source differs.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed_fix
+    attributes:
+      label: Suggested Correction
+      description: Optional proposed wording, table update, or diagram fix.
+    validations:
+      required: false
