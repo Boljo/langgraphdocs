@@ -61,3 +61,6 @@ nav:
   - Send and Command:
       - Concept: send-and-command/index.md
       - Internals: send-and-command/internals.md
+  - Checkpointing and Persistence:
+      - Concept: checkpointing/index.md
+      - Internals: checkpointing/internals.md
