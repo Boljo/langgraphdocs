@@ -58,3 +58,6 @@ nav:
   - Graph to Pregel Compilation:
       - Concept: compilation/index.md
       - Internals: compilation/internals.md
+  - Send and Command:
+      - Concept: send-and-command/index.md
+      - Internals: send-and-command/internals.md
