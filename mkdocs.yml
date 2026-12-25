@@ -67,3 +67,6 @@ nav:
   - Interrupts, Replay, and Resume:
       - Concept: interrupts/index.md
       - Internals: interrupts/internals.md
+  - Streaming:
+      - Concept: streaming/index.md
+      - Internals: streaming/internals.md
