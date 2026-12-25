@@ -1,0 +1,30 @@
+---
+import { getAllPageRoutes, type PageRouteDef } from '../data/curriculum';
+import DocLayout from '../layouts/DocLayout.astro';
+import { compileDocPage } from '../lib/markdown/pipeline';
+
+export function getStaticPaths() {
+  const routes = getAllPageRoutes();
+  return routes.map((route) => ({
+    params: { slug: route.slug },
+    props: { route },
+  }));
+}
+
+interface Props {
+  route: PageRouteDef;
+}
+
+const { route } = Astro.props;
+const compiled = await compileDocPage(route);
+---
+
+<DocLayout
+  route={route}
+  title={compiled.title}
+  description={compiled.leadSummary}
+  toc={compiled.toc}
+  hasMermaid={compiled.hasMermaid}
+>
+  <Fragment set:html={compiled.html} />
+</DocLayout>

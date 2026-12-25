@@ -1,0 +1,98 @@
+---
+import {
+  type ConceptDef,
+  type LayerDef,
+  type Tier,
+  slugToUrl,
+} from '../data/curriculum';
+import type { TocItem } from '../lib/markdown/pipeline';
+
+interface Props {
+  concept: ConceptDef;
+  layer: LayerDef;
+  tier: Tier;
+  toc: TocItem[];
+}
+
+const { concept, layer, tier, toc } = Astro.props;
+const conceptUrl = slugToUrl(concept.conceptSlug);
+const internalsUrl = slugToUrl(concept.internalsSlug);
+---
+
+<header class="concept-header">
+  <div class="concept-eyebrow">
+    <span>Layer {layer.roman} · {layer.title}</span>
+    <span class="eyebrow-sep" aria-hidden="true">/</span>
+    <span class="eyebrow-code">Concept {concept.code} of 13</span>
+  </div>
+
+  <h1 class="concept-h1">
+    {concept.title}
+    {tier === 'internals' && <span class="h1-internals-tag"> — Internals</span>}
+  </h1>
+
+  <nav class="depth-lens-bar" aria-label="Documentation depth">
+    <a
+      href={conceptUrl}
+      class:list={['lens-segment', { 'is-active': tier === 'concept' }]}
+      aria-current={tier === 'concept' ? 'page' : undefined}
+    >
+      <span class="lens-head">
+        <span class="lens-dot" aria-hidden="true"></span>
+        <span class="lens-title">Concept Overview</span>
+        <span class="lens-tier-tag">Tier 1</span>
+      </span>
+      <span class="lens-sub">Conceptual Model · Core Mechanism · Under the Hood</span>
+    </a>
+
+    <a
+      href={internalsUrl}
+      class:list={['lens-segment', { 'is-active': tier === 'internals' }]}
+      aria-current={tier === 'internals' ? 'page' : undefined}
+    >
+      <span class="lens-head">
+        <span class="lens-dot" aria-hidden="true"></span>
+        <span class="lens-title">Source Internals</span>
+        <span class="lens-tier-tag">Tier 2</span>
+      </span>
+      <span class="lens-sub">Source Map · Data Structures · Call Graph</span>
+    </a>
+  </nav>
+</header>
+
+{
+  toc.length > 0 && (
+    <div class="compact-toc-bar" data-compact-toc>
+      <button
+        type="button"
+        class="compact-toc-toggle"
+        data-compact-toc-toggle
+        aria-expanded="false"
+      >
+        <span>On this page ({toc.length} sections)</span>
+        <svg
+          aria-hidden="true"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      <ul class="compact-toc-list" data-compact-toc-list hidden>
+        {toc.map((item) => (
+          <li>
+            <a href={`#${item.id}`} data-compact-toc-link>
+              {item.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

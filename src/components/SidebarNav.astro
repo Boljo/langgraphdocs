@@ -1,0 +1,103 @@
+---
+import {
+  CONCEPTS,
+  LAYERS,
+  type ConceptDef,
+  type Tier,
+  slugToUrl,
+} from '../data/curriculum';
+
+interface Props {
+  activeConcept: ConceptDef;
+  activeTier: Tier;
+  navLabel?: string;
+}
+
+const {
+  activeConcept,
+  activeTier,
+  navLabel = 'Curriculum navigation',
+} = Astro.props;
+---
+
+<nav aria-label={navLabel} class="nav-layers">
+  {
+    LAYERS.map((layer) => {
+      const layerConcepts = CONCEPTS.filter((c) => c.layerId === layer.id);
+      return (
+        <section class="nav-layer" data-nav-layer>
+          <button
+            type="button"
+            class="nav-layer-toggle"
+            data-nav-layer-toggle
+            aria-expanded="true"
+          >
+            <span>{layer.shortTitle}</span>
+            <svg
+              class="nav-layer-chevron"
+              aria-hidden="true"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          <ul class="nav-layer-list">
+            {layerConcepts.map((concept) => {
+              const isActive = concept.id === activeConcept.id;
+              const targetHref =
+                activeTier === 'internals'
+                  ? slugToUrl(concept.internalsSlug)
+                  : slugToUrl(concept.conceptSlug);
+              return (
+                <li class:list={['nav-concept-item', { 'is-active': isActive }]}>
+                  <a
+                    class="nav-concept-link"
+                    href={isActive ? slugToUrl(concept.conceptSlug) : targetHref}
+                    aria-current={
+                      isActive && activeTier === 'concept' ? 'page' : undefined
+                    }
+                  >
+                    <span class="nav-concept-code">{concept.code}</span>
+                    <span class="nav-concept-title">{concept.title}</span>
+                  </a>
+                  {isActive && (
+                    <div class="nav-tier-subpills" role="group" aria-label="Active concept depth">
+                      <a
+                        class:list={[
+                          'nav-tier-pill',
+                          { 'is-current': activeTier === 'concept' },
+                        ]}
+                        href={slugToUrl(concept.conceptSlug)}
+                        aria-current={activeTier === 'concept' ? 'page' : undefined}
+                      >
+                        Overview
+                      </a>
+                      <a
+                        class:list={[
+                          'nav-tier-pill',
+                          { 'is-current': activeTier === 'internals' },
+                        ]}
+                        href={slugToUrl(concept.internalsSlug)}
+                        aria-current={activeTier === 'internals' ? 'page' : undefined}
+                      >
+                        Internals
+                      </a>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      );
+    })
+  }
+</nav>

@@ -1,0 +1,65 @@
+---
+import {
+  type ConceptDef,
+  type Tier,
+  getNeighborConcepts,
+  slugToUrl,
+} from '../data/curriculum';
+
+interface Props {
+  concept: ConceptDef;
+  tier: Tier;
+}
+
+const { concept, tier } = Astro.props;
+const { prev, next } = getNeighborConcepts(concept.order);
+
+const prevHref = prev
+  ? slugToUrl(tier === 'internals' ? prev.internalsSlug : prev.conceptSlug)
+  : undefined;
+const nextHref = next
+  ? slugToUrl(tier === 'internals' ? next.internalsSlug : next.conceptSlug)
+  : undefined;
+const tierSuffix = tier === 'internals' ? ' — Internals' : '';
+---
+
+<footer class="concept-pagination" aria-label="Concept sequence navigation">
+  {
+    tier === 'internals' && (
+      <div class="reciprocal-return-strip">
+        <span>Viewing Tier 2 Source Internals for Concept {concept.code}</span>
+        <a href={slugToUrl(concept.conceptSlug)}>
+          ← Return to Concept Overview: {concept.title}
+        </a>
+      </div>
+    )
+  }
+
+  <div class="pagination-grid">
+    {
+      prev && prevHref ? (
+        <a class="pagination-card is-prev" href={prevHref}>
+          <span class="pagination-dir">← Previous · Concept {prev.code}</span>
+          <span class="pagination-title">
+            {prev.title}
+            {tierSuffix}
+          </span>
+        </a>
+      ) : (
+        <div />
+      )
+    }
+
+    {
+      next && nextHref && (
+        <a class="pagination-card is-next" href={nextHref}>
+          <span class="pagination-dir">Next · Concept {next.code} →</span>
+          <span class="pagination-title">
+            {next.title}
+            {tierSuffix}
+          </span>
+        </a>
+      )
+    }
+  </div>
+</footer>

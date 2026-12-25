@@ -1,0 +1,829 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource-variable/source-serif-4';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/tokens.css';
+import '../styles/global.css';
+
+import ConceptHeader from '../components/ConceptHeader.astro';
+import ConceptPagination from '../components/ConceptPagination.astro';
+import MermaidModal from '../components/MermaidModal.astro';
+import SearchModal from '../components/SearchModal.astro';
+import SidebarNav from '../components/SidebarNav.astro';
+import TocRail from '../components/TocRail.astro';
+import TopBar from '../components/TopBar.astro';
+import { BASE_PATH, type PageRouteDef } from '../data/curriculum';
+import type { TocItem } from '../lib/markdown/pipeline';
+
+interface Props {
+  route: PageRouteDef;
+  title: string;
+  description: string;
+  toc: TocItem[];
+  hasMermaid: boolean;
+}
+
+const { route, title, description, toc, hasMermaid } = Astro.props;
+const fullTitle =
+  route.concept.order === 1 && route.tier === 'concept'
+    ? 'LangGraph Internals — Architecture Overview'
+    : `${title} · LangGraph Internals`;
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      (function () {
+        try {
+          var saved = localStorage.getItem('lg-theme');
+          if (saved === 'dark' || saved === 'light') {
+            document.documentElement.setAttribute('data-theme', saved);
+          } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+          }
+        } catch (_) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={`${BASE_PATH}/favicon.svg`} />
+    <link rel="canonical" href={`https://boljo.github.io${route.url}`} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <TopBar />
+
+    <div class="app-shell">
+      <aside class="sidebar-rail" aria-label="Primary curriculum">
+        <SidebarNav activeConcept={route.concept} activeTier={route.tier} />
+      </aside>
+
+      <main class="main-track" id="main-content">
+        <article class="doc-article">
+          <ConceptHeader
+            concept={route.concept}
+            layer={route.layer}
+            tier={route.tier}
+            toc={toc}
+          />
+
+          <div class="doc-content">
+            <slot />
+          </div>
+
+          <ConceptPagination concept={route.concept} tier={route.tier} />
+        </article>
+      </main>
+
+      <TocRail toc={toc} concept={route.concept} tier={route.tier} />
+    </div>
+
+    <dialog class="mobile-nav-drawer" data-mobile-nav-drawer aria-label="Mobile curriculum navigation">
+      <div class="mobile-drawer-head">
+        <span class="mobile-drawer-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <circle cx="6" cy="12" r="2.6" fill="currentColor" stroke="none"></circle>
+              <circle cx="18" cy="6.5" r="2.6" fill="currentColor" stroke="none"></circle>
+              <circle cx="18" cy="17.5" r="2.6" fill="currentColor" stroke="none"></circle>
+              <path d="M8.5 10.8L15.4 7.7M8.5 13.2L15.4 16.3M18 9.2V14.8"></path>
+            </svg>
+          </span>
+          <span class="brand-title">LangGraph Internals</span>
+        </span>
+        <button type="button" class="search-close-btn" data-mobile-nav-close aria-label="Close navigation">
+          Close
+        </button>
+      </div>
+      <div class="mobile-drawer-body">
+        <SidebarNav
+          activeConcept={route.concept}
+          activeTier={route.tier}
+          navLabel="Mobile curriculum"
+        />
+      </div>
+    </dialog>
+
+    <SearchModal />
+    <MermaidModal />
+
+    <script>
+      // 1. Theme Polarity Toggle (Light-default, explicit user persistence)
+      document.addEventListener('click', (ev) => {
+        const target = ev.target as HTMLElement | null;
+        if (!target) return;
+
+        const themeBtn = target.closest('[data-theme-toggle]');
+        if (themeBtn) {
+          const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+          const next = current === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('lg-theme', next);
+          } catch (_) {
+            // ignore storage errors
+          }
+          return;
+        }
+
+        // 2. Sidebar Layer Collapse / Expand
+        const layerBtn = target.closest('[data-nav-layer-toggle]') as HTMLButtonElement | null;
+        if (layerBtn) {
+          const section = layerBtn.closest('[data-nav-layer]');
+          const list = section?.querySelector('.nav-layer-list') as HTMLElement | null;
+          if (list) {
+            const expanded = layerBtn.getAttribute('aria-expanded') !== 'false';
+            layerBtn.setAttribute('aria-expanded', String(!expanded));
+            list.hidden = expanded;
+          }
+          return;
+        }
+
+        // 3. Compact TOC Toggle (< 1340px)
+        const compactTocBtn = target.closest('[data-compact-toc-toggle]') as HTMLButtonElement | null;
+        if (compactTocBtn) {
+          const wrap = compactTocBtn.closest('[data-compact-toc]');
+          const list = wrap?.querySelector('[data-compact-toc-list]') as HTMLElement | null;
+          if (list) {
+            const expanded = compactTocBtn.getAttribute('aria-expanded') === 'true';
+            compactTocBtn.setAttribute('aria-expanded', String(!expanded));
+            list.hidden = expanded;
+          }
+          return;
+        }
+        if (target.closest('[data-compact-toc-link]')) {
+          const wrap = target.closest('[data-compact-toc]');
+          const btn = wrap?.querySelector('[data-compact-toc-toggle]');
+          const list = wrap?.querySelector('[data-compact-toc-list]') as HTMLElement | null;
+          if (btn && list) {
+            btn.setAttribute('aria-expanded', 'false');
+            list.hidden = true;
+          }
+        }
+
+        // 4. Scroll to top
+        if (target.closest('[data-scroll-top]')) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        // 5. Copy Clean Python Code (stripped of # (n)! markers)
+        const copyBtn = target.closest('[data-copy-code]') as HTMLButtonElement | null;
+        if (copyBtn) {
+          const card = copyBtn.closest('[data-code-card]');
+          const codeEl = card?.querySelector('code[data-clean-source]') as HTMLElement | null;
+          const labelEl = copyBtn.querySelector('[data-copy-label]');
+          const raw = codeEl?.getAttribute('data-clean-source') ?? '';
+          if (raw) {
+            const markCopied = () => {
+              copyBtn.setAttribute('data-copied', 'true');
+              if (labelEl) labelEl.textContent = 'Copied';
+              setTimeout(() => {
+                copyBtn.removeAttribute('data-copied');
+                if (labelEl) labelEl.textContent = 'Copy';
+              }, 1600);
+            };
+            const fallbackCopy = () => {
+              const ta = document.createElement('textarea');
+              ta.value = raw;
+              ta.setAttribute('readonly', '');
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              try {
+                document.execCommand('copy');
+                markCopied();
+              } catch (_) {
+                // ignore fallback errors
+              } finally {
+                ta.remove();
+              }
+            };
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              navigator.clipboard.writeText(raw).then(markCopied).catch(fallbackCopy);
+            } else {
+              fallbackCopy();
+            }
+          }
+          return;
+        }
+
+        // 6. Section / Group "Expand all" for Under-the-Hood Drawers
+        const toggleAllBtn = target.closest(
+          '[data-uth-toggle-section], [data-uth-toggle-group]'
+        ) as HTMLButtonElement | null;
+        if (toggleAllBtn) {
+          const anchorRow = toggleAllBtn.parentElement;
+          if (anchorRow) {
+            const drawers: HTMLDetailsElement[] = [];
+            let sib = anchorRow.nextElementSibling;
+            while (sib) {
+              if (
+                sib.matches('h2, .section-heading-row, .internals-portal-card, .uth-group-bar')
+              ) {
+                break;
+              }
+              if (sib instanceof HTMLDetailsElement && sib.classList.contains('uth-drawer')) {
+                drawers.push(sib);
+              }
+              sib = sib.nextElementSibling;
+            }
+            if (drawers.length > 0) {
+              const allOpen = drawers.every((d) => d.open);
+              const nextOpen = !allOpen;
+              for (const d of drawers) d.open = nextOpen;
+              toggleAllBtn.setAttribute('aria-expanded', String(nextOpen));
+              toggleAllBtn.textContent = `${nextOpen ? 'Collapse' : 'Expand'} all (${drawers.length})`;
+            }
+          }
+          return;
+        }
+
+        // 7. Bidirectional Code Annotation Sticky Click & Scroll-into-view
+        const annTrigger = target.closest('[data-ann-trigger]') as HTMLElement | null;
+        if (annTrigger) {
+          const num = annTrigger.getAttribute('data-ann-trigger') || '';
+          const card = annTrigger.closest('[data-code-card]') as HTMLElement | null;
+          if (card && num) {
+            const pinned = card.getAttribute('data-pinned-ann');
+            if (pinned === num) {
+              card.removeAttribute('data-pinned-ann');
+              card.removeAttribute('data-active-ann');
+            } else {
+              card.setAttribute('data-pinned-ann', num);
+              card.setAttribute('data-active-ann', num);
+              const note = card.querySelector(`[data-ann-note="${num}"]`);
+              note?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          }
+          return;
+        }
+
+        const annNote = target.closest('[data-ann-note]') as HTMLElement | null;
+        if (annNote && !target.closest('a')) {
+          const num = annNote.getAttribute('data-ann-note') || '';
+          const card = annNote.closest('[data-code-card]') as HTMLElement | null;
+          if (card && num) {
+            const pinned = card.getAttribute('data-pinned-ann');
+            if (pinned === num) {
+              card.removeAttribute('data-pinned-ann');
+              card.removeAttribute('data-active-ann');
+            } else {
+              card.setAttribute('data-pinned-ann', num);
+              card.setAttribute('data-active-ann', num);
+              const line = card.querySelector(`.code-line[data-ann="${num}"]`);
+              line?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          }
+          return;
+        }
+      });
+
+      // Bidirectional Code Annotation Hover & Focus
+      function setHoverAnn(el: HTMLElement | null, entering: boolean) {
+        if (!el) return;
+        const host = el.closest('[data-ann], [data-ann-note]') as HTMLElement | null;
+        if (!host) return;
+        const card = host.closest('[data-code-card]') as HTMLElement | null;
+        if (!card) return;
+        const num = host.getAttribute('data-ann') || host.getAttribute('data-ann-note') || '';
+        if (entering && num) {
+          card.setAttribute('data-active-ann', num);
+        } else {
+          const pinned = card.getAttribute('data-pinned-ann');
+          if (pinned) card.setAttribute('data-active-ann', pinned);
+          else card.removeAttribute('data-active-ann');
+        }
+      }
+
+      document.addEventListener('mouseover', (ev) => setHoverAnn(ev.target as HTMLElement, true));
+      document.addEventListener('mouseout', (ev) => setHoverAnn(ev.target as HTMLElement, false));
+      document.addEventListener('focusin', (ev) => setHoverAnn(ev.target as HTMLElement, true));
+      document.addEventListener('focusout', (ev) => setHoverAnn(ev.target as HTMLElement, false));
+
+      // Mobile Navigation Drawer
+      const mobileDrawer = document.querySelector('[data-mobile-nav-drawer]') as HTMLDialogElement | null;
+      document.querySelector('[data-mobile-nav-open]')?.addEventListener('click', () => {
+        mobileDrawer?.showModal();
+      });
+      document.querySelector('[data-mobile-nav-close]')?.addEventListener('click', () => {
+        mobileDrawer?.close();
+      });
+      mobileDrawer?.addEventListener('click', (ev) => {
+        if (ev.target === mobileDrawer || (ev.target as HTMLElement).closest('a')) {
+          mobileDrawer.close();
+        }
+      });
+
+      // Right Sticky TOC Scroll-Spy (deterministic rAF scroll position tracking)
+      const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+      if (tocLinks.length > 0) {
+        const targets = tocLinks
+          .map((a) => document.getElementById(a.dataset.tocLink || ''))
+          .filter((el): el is HTMLElement => Boolean(el));
+
+        const activateId = (id: string) => {
+          for (const link of tocLinks) {
+            link.classList.toggle('is-active', link.dataset.tocLink === id);
+          }
+        };
+
+        let spyTicking = false;
+        const updateTocActive = () => {
+          spyTicking = false;
+          if (targets.length === 0) return;
+
+          const atPageBottom =
+            window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 28;
+          if (atPageBottom) {
+            const last = targets[targets.length - 1];
+            const rect = last.getBoundingClientRect();
+            if (rect.top < window.innerHeight * 0.72 && last.id) {
+              activateId(last.id);
+              return;
+            }
+          }
+
+          const threshold = 132;
+          let current = targets[0];
+          for (const t of targets) {
+            if (t.getBoundingClientRect().top <= threshold) {
+              current = t;
+            } else {
+              break;
+            }
+          }
+          if (current?.id) activateId(current.id);
+        };
+
+        const scheduleTocSpy = () => {
+          if (!spyTicking) {
+            spyTicking = true;
+            requestAnimationFrame(updateTocActive);
+          }
+        };
+
+        window.addEventListener('scroll', scheduleTocSpy, { passive: true });
+        window.addEventListener('resize', scheduleTocSpy, { passive: true });
+        updateTocActive();
+      }
+
+      // Instant Client-Side Search Modal (⌘K / '/')
+      interface SearchRecord {
+        c: string;
+        l: string;
+        t: 'Overview' | 'Internals';
+        title: string;
+        url: string;
+        symbols: string[];
+        snippet: string;
+      }
+
+      const searchModal = document.querySelector('[data-search-modal]') as HTMLDialogElement | null;
+      const searchInput = document.querySelector('[data-search-input]') as HTMLInputElement | null;
+      const searchResultsEl = document.querySelector('[data-search-results]') as HTMLElement | null;
+      let searchIndexCache: SearchRecord[] | null = null;
+      let selectedIdx = 0;
+
+      function escapeText(s: string): string {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function highlightMatches(text: string, terms: string[]): string {
+        if (terms.length === 0) return escapeText(text);
+        const escapedTerms = terms
+          .filter((t) => t.length >= 2)
+          .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        if (escapedTerms.length === 0) return escapeText(text);
+        const re = new RegExp(`(${escapedTerms.join('|')})`, 'gi');
+        return text
+          .split(re)
+          .map((part, idx) =>
+            idx % 2 === 1
+              ? `<mark class="search-mark">${escapeText(part)}</mark>`
+              : escapeText(part)
+          )
+          .join('');
+      }
+
+      async function ensureSearchIndex(): Promise<SearchRecord[]> {
+        if (searchIndexCache) return searchIndexCache;
+        const url = searchModal?.dataset.searchIndexUrl || '/langgraphdocs/search-index.json';
+        const res = await fetch(url);
+        searchIndexCache = (await res.json()) as SearchRecord[];
+        return searchIndexCache;
+      }
+
+      function scoreRecord(rec: SearchRecord, terms: string[]): number {
+        let total = 0;
+        const titleLower = rec.title.toLowerCase();
+        const snippetLower = rec.snippet.toLowerCase();
+        const symsLower = rec.symbols.map((s) => s.toLowerCase());
+        const isSourceMapDef = rec.url.endsWith('#source-map');
+        const isTopConceptPage = !rec.url.includes('#');
+
+        for (const term of terms) {
+          let termScore = 0;
+          for (const sym of symsLower) {
+            if (sym === term) {
+              termScore = Math.max(termScore, isSourceMapDef ? 170 : 120);
+            } else if (sym.startsWith(term)) {
+              termScore = Math.max(termScore, isSourceMapDef ? 125 : 85);
+            } else if (sym.includes(term)) {
+              termScore = Math.max(termScore, isSourceMapDef ? 85 : 60);
+            }
+          }
+          if (titleLower === term) {
+            termScore = Math.max(termScore, isTopConceptPage ? 145 : 105);
+          } else if (titleLower.startsWith(term)) {
+            termScore = Math.max(termScore, isTopConceptPage ? 110 : 75);
+          } else if (titleLower.includes(term)) {
+            termScore = Math.max(termScore, isTopConceptPage ? 70 : 45);
+          }
+
+          if (rec.c === term) termScore = Math.max(termScore, isTopConceptPage ? 115 : 80);
+          if (snippetLower.includes(term)) termScore += 15;
+          if (termScore === 0) return 0;
+          total += termScore;
+        }
+        return total;
+      }
+
+      function renderSearchResults(records: SearchRecord[], terms: string[] = []) {
+        if (!searchResultsEl) return;
+        if (records.length === 0) {
+          searchResultsEl.innerHTML = `<div class="search-empty">No matching concepts, sections, or Pregel symbols found.</div>`;
+          return;
+        }
+        selectedIdx = Math.min(selectedIdx, records.length - 1);
+        searchResultsEl.innerHTML = records
+          .map(
+            (r, idx) => `
+          <a href="${escapeText(r.url)}" class="search-result-item${idx === selectedIdx ? ' is-selected' : ''}" aria-current="${idx === selectedIdx ? 'true' : 'false'}" data-search-hit="${idx}">
+            <div class="search-result-meta">
+              <span>${escapeText(r.c)} · ${escapeText(r.l)}</span>
+              <span class="search-tier-badge">${escapeText(r.t)}</span>
+            </div>
+            <div class="search-result-title">${highlightMatches(r.title, terms)}</div>
+            <div class="search-result-snippet">${highlightMatches(r.snippet, terms)}</div>
+          </a>`
+          )
+          .join('');
+      }
+
+      async function updateSearch() {
+        const index = await ensureSearchIndex();
+        const q = (searchInput?.value || '').trim().toLowerCase();
+        if (!q) {
+          // Default quick-jump list: top 13 concept overviews + internals
+          const defaults = index.filter((r) => !r.url.includes('#')).slice(0, 14);
+          selectedIdx = 0;
+          renderSearchResults(defaults, []);
+          return;
+        }
+        const terms = q.split(/\s+/).filter(Boolean);
+        const scored = index
+          .map((rec) => ({ rec, score: scoreRecord(rec, terms) }))
+          .filter((x) => x.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 18)
+          .map((x) => x.rec);
+        selectedIdx = 0;
+        renderSearchResults(scored, terms);
+      }
+
+      function openSearch() {
+        if (!searchModal) return;
+        if (!searchModal.open) searchModal.showModal();
+        searchInput?.focus();
+        searchInput?.select();
+        updateSearch();
+      }
+
+      document.querySelector('[data-search-open]')?.addEventListener('click', openSearch);
+      document.querySelector('[data-search-close]')?.addEventListener('click', () => searchModal?.close());
+      searchModal?.addEventListener('click', (ev) => {
+        if (ev.target === searchModal || (ev.target as HTMLElement).closest('.search-result-item')) {
+          searchModal.close();
+        }
+      });
+      searchInput?.addEventListener('input', () => {
+        updateSearch();
+      });
+
+      document.addEventListener('keydown', (ev) => {
+        if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
+          ev.preventDefault();
+          if (searchModal?.open) searchModal.close();
+          else openSearch();
+          return;
+        }
+        if (
+          ev.key === '/' &&
+          !searchModal?.open &&
+          !(ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement)
+        ) {
+          ev.preventDefault();
+          openSearch();
+          return;
+        }
+        if (searchModal?.open && searchResultsEl) {
+          const hits = Array.from(searchResultsEl.querySelectorAll<HTMLAnchorElement>('.search-result-item'));
+          if (hits.length === 0) return;
+          if (ev.key === 'ArrowDown') {
+            ev.preventDefault();
+            selectedIdx = (selectedIdx + 1) % hits.length;
+            hits.forEach((h, i) => {
+              h.classList.toggle('is-selected', i === selectedIdx);
+              h.setAttribute('aria-current', i === selectedIdx ? 'true' : 'false');
+            });
+            hits[selectedIdx]?.scrollIntoView({ block: 'nearest' });
+          } else if (ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            selectedIdx = (selectedIdx - 1 + hits.length) % hits.length;
+            hits.forEach((h, i) => {
+              h.classList.toggle('is-selected', i === selectedIdx);
+              h.setAttribute('aria-current', i === selectedIdx ? 'true' : 'false');
+            });
+            hits[selectedIdx]?.scrollIntoView({ block: 'nearest' });
+          } else if (ev.key === 'Enter' && hits[selectedIdx]) {
+            ev.preventDefault();
+            const href = hits[selectedIdx].getAttribute('href');
+            searchModal.close();
+            if (href) window.location.href = href;
+          }
+        }
+      });
+    </script>
+
+    {
+      hasMermaid && (
+        <script>
+          import mermaid from 'mermaid';
+
+          const LIGHT_VARS = {
+            darkMode: false,
+            background: '#FFFFFF',
+            primaryColor: '#F3F5F7',
+            primaryBorderColor: '#0E5A6D',
+            primaryTextColor: '#0F172A',
+            secondaryColor: '#F3F2EC',
+            secondaryBorderColor: '#94A3B8',
+            secondaryTextColor: '#0F172A',
+            tertiaryColor: '#FAF9F5',
+            tertiaryBorderColor: '#CBD5E1',
+            tertiaryTextColor: '#0F172A',
+            lineColor: '#3D4B5F',
+            textColor: '#0F172A',
+            titleColor: '#0F172A',
+            edgeLabelBackground: '#FFFFFF',
+            clusterBkg: '#FAF9F5',
+            clusterBorder: '#CFCBC0',
+            actorBkg: '#F3F5F7',
+            actorBorder: '#0E5A6D',
+            actorTextColor: '#0F172A',
+            actorLineColor: '#64748B',
+            signalColor: '#1A212E',
+            signalTextColor: '#0F172A',
+            labelBoxBkgColor: '#FAF9F5',
+            labelBoxBorderColor: '#CBD5E1',
+            labelTextColor: '#1A212E',
+            loopTextColor: '#1A212E',
+            noteBkgColor: '#EFECE4',
+            noteBorderColor: '#CFCBC0',
+            noteTextColor: '#1A212E',
+            activationBkgColor: '#E3EEF1',
+            activationBorderColor: '#0E5A6D',
+            fontFamily: '"Inter Variable", -apple-system, BlinkMacSystemFont, sans-serif',
+            fontSize: '14px',
+          };
+
+          const DARK_VARS = {
+            darkMode: true,
+            background: '#171C27',
+            primaryColor: '#1E2636',
+            primaryBorderColor: '#79D2E6',
+            primaryTextColor: '#EEF2F7',
+            secondaryColor: '#1C2331',
+            secondaryBorderColor: '#475569',
+            secondaryTextColor: '#EEF2F7',
+            tertiaryColor: '#12161F',
+            tertiaryBorderColor: '#334155',
+            tertiaryTextColor: '#EEF2F7',
+            lineColor: '#9AA7BA',
+            textColor: '#EEF2F7',
+            titleColor: '#EEF2F7',
+            edgeLabelBackground: '#171C27',
+            clusterBkg: '#12161F',
+            clusterBorder: '#354156',
+            actorBkg: '#1E2636',
+            actorBorder: '#79D2E6',
+            actorTextColor: '#EEF2F7',
+            actorLineColor: '#64748B',
+            signalColor: '#DCE3EE',
+            signalTextColor: '#EEF2F7',
+            labelBoxBkgColor: '#171C27',
+            labelBoxBorderColor: '#334155',
+            labelTextColor: '#DCE3EE',
+            loopTextColor: '#DCE3EE',
+            noteBkgColor: '#232C3D',
+            noteBorderColor: '#354156',
+            noteTextColor: '#EEF2F7',
+            activationBkgColor: '#1E313B',
+            activationBorderColor: '#79D2E6',
+            fontFamily: '"Inter Variable", -apple-system, BlinkMacSystemFont, sans-serif',
+            fontSize: '14px',
+          };
+
+          let renderEpoch = 0;
+
+          function normalizeMermaidDisplaySource(raw: string): string {
+            const lines = raw.split('\n');
+            const first =
+              lines
+                .map((l) => l.trim())
+                .find((l) => l.length > 0 && !l.startsWith('%%')) || '';
+            if (!/^sequenceDiagram\b/i.test(first)) return raw;
+
+            return lines
+              .map((line) => {
+                let m = line.match(
+                  /^(\s*(?:participant|actor)\s+\S+\s+as\s+)"([^"]+)"(\s*)$/i
+                );
+                if (m) return `${m[1]}${m[2].replace(/;/g, '#59;')}${m[3]}`;
+
+                m = line.match(
+                  /^(\s*(?:par|and|alt|else|opt|loop|critical|option|break)\s+)"([^"]+)"(\s*)$/i
+                );
+                if (m) return `${m[1]}${m[2].replace(/;/g, '#59;')}${m[3]}`;
+
+                m = line.match(
+                  /^(\s*[A-Za-z0-9_]+\s*(?:<<|--|-)(?:>>|>|x|\))?[+-]?\s*[A-Za-z0-9_]+\s*:\s*)"([^"]+)"(\s*)$/
+                );
+                if (m) return `${m[1]}${m[2].replace(/;/g, '#59;')}${m[3]}`;
+
+                m = line.match(
+                  /^(\s*Note\s+(?:over|left of|right of)\s+[^:]+:\s*)"([^"]+)"(\s*)$/i
+                );
+                if (m) return `${m[1]}${m[2].replace(/;/g, '#59;')}${m[3]}`;
+
+                return line;
+              })
+              .join('\n');
+          }
+
+          async function renderAllMermaids() {
+            const stages = Array.from(
+              document.querySelectorAll<HTMLElement>('[data-mermaid-stage]')
+            );
+            if (stages.length === 0) return;
+
+            if (document.fonts) {
+              try {
+                await document.fonts.ready;
+              } catch (_) {
+                // ignore font readiness errors
+              }
+            }
+
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const epoch = ++renderEpoch;
+
+            mermaid.initialize({
+              startOnLoad: false,
+              securityLevel: 'strict',
+              theme: 'base',
+              themeVariables: isDark ? DARK_VARS : LIGHT_VARS,
+              flowchart: {
+                htmlLabels: true,
+                curve: 'basis',
+                padding: 12,
+                nodeSpacing: 34,
+                rankSpacing: 34,
+                useMaxWidth: true,
+              },
+              sequence: {
+                actorMargin: 44,
+                messageMargin: 34,
+                boxMargin: 10,
+                useMaxWidth: true,
+                mirrorActors: false,
+              },
+            });
+
+            for (let i = 0; i < stages.length; i++) {
+              if (epoch !== renderEpoch) return;
+              const stage = stages[i];
+              if (!stage.dataset.rawSource) {
+                const pre = stage.querySelector('[data-mermaid-src]');
+                stage.dataset.rawSource = (pre?.textContent || '').trim();
+              }
+              const rawSource = stage.dataset.rawSource || '';
+              if (!rawSource) {
+                stage.removeAttribute('data-mermaid-pending');
+                continue;
+              }
+              try {
+                const renderId = `lg-mmd-${epoch}-${i}`;
+                const displaySource = normalizeMermaidDisplaySource(rawSource);
+                let renderedSvg = '';
+                try {
+                  ({ svg: renderedSvg } = await mermaid.render(renderId, displaySource));
+                } catch (_) {
+                  ({ svg: renderedSvg } = await mermaid.render(`${renderId}-fb`, rawSource));
+                }
+                if (epoch !== renderEpoch) return;
+                stage.innerHTML = renderedSvg;
+              } catch (err) {
+                console.error('Mermaid render failed:', err);
+              } finally {
+                stage.removeAttribute('data-mermaid-pending');
+              }
+            }
+
+            // Refresh modal SVG if currently open
+            const modal = document.querySelector('[data-mermaid-modal]') as HTMLDialogElement | null;
+            const activeCardId = modal?.dataset.activeCardId;
+            if (modal?.open && activeCardId) {
+              const card = document.getElementById(activeCardId);
+              const svg = card?.querySelector('[data-mermaid-stage] svg');
+              const canvas = modal.querySelector('[data-mermaid-modal-canvas]');
+              if (svg && canvas) {
+                canvas.innerHTML = svg.outerHTML;
+              }
+            }
+          }
+
+          renderAllMermaids();
+
+          const themeObserver = new MutationObserver((mutations) => {
+            for (const m of mutations) {
+              if (m.attributeName === 'data-theme') {
+                renderAllMermaids();
+                break;
+              }
+            }
+          });
+          themeObserver.observe(document.documentElement, { attributes: true });
+
+          // Fullscreen Mermaid Zoom Modal
+          const mermaidModal = document.querySelector('[data-mermaid-modal]') as HTMLDialogElement | null;
+          const modalCanvas = document.querySelector('[data-mermaid-modal-canvas]') as HTMLElement | null;
+          const modalTitle = document.querySelector('[data-mermaid-modal-title]') as HTMLElement | null;
+          const zoomBtns = Array.from(
+            document.querySelectorAll<HTMLButtonElement>('[data-mermaid-zoom]')
+          );
+
+          function setModalZoom(pct: string) {
+            if (!modalCanvas) return;
+            modalCanvas.style.width = `${pct}%`;
+            for (const b of zoomBtns) {
+              b.classList.toggle('is-active', b.dataset.mermaidZoom === pct);
+            }
+          }
+
+          document.addEventListener('click', (ev) => {
+            const target = ev.target as HTMLElement | null;
+            if (!target) return;
+
+            const expandBtn = target.closest('[data-mermaid-expand]');
+            if (expandBtn && mermaidModal && modalCanvas) {
+              const card = expandBtn.closest('[data-mermaid-card]') as HTMLElement | null;
+              const svg = card?.querySelector('[data-mermaid-stage] svg');
+              const label = card?.querySelector('.mermaid-kind-label')?.textContent || 'Architecture Diagram';
+              if (svg) {
+                mermaidModal.dataset.activeCardId = card?.id || '';
+                if (modalTitle) modalTitle.textContent = label;
+                modalCanvas.innerHTML = svg.outerHTML;
+                setModalZoom('100');
+                mermaidModal.showModal();
+              }
+              return;
+            }
+
+            const zoomBtn = target.closest('[data-mermaid-zoom]') as HTMLButtonElement | null;
+            if (zoomBtn?.dataset.mermaidZoom) {
+              setModalZoom(zoomBtn.dataset.mermaidZoom);
+              return;
+            }
+
+            if (target.closest('[data-mermaid-modal-close]')) {
+              mermaidModal?.close();
+            }
+          });
+
+          mermaidModal?.addEventListener('click', (ev) => {
+            if (ev.target === mermaidModal) mermaidModal.close();
+          });
+        </script>
+      )
+    }
+  </body>
+</html>
