@@ -52,3 +52,6 @@ nav:
   - The Super-Step Loop:
       - Concept: super-step-loop/index.md
       - Internals: super-step-loop/internals.md
+  - State Schemas and Reducers:
+      - Concept: state-schema/index.md
+      - Internals: state-schema/internals.md
