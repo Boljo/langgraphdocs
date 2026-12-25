@@ -43,7 +43,42 @@ markdown_extensions:
   - toc:
       permalink: true
 nav:
-  - Home: index.md
+  - Architecture Overview:
+      - Overview: index.md
+      - Internals: overview/internals.md
+  - Channels:
+      - Concept: channels/index.md
+      - Internals: channels/internals.md
+  - The Super-Step Loop:
+      - Concept: super-step-loop/index.md
+      - Internals: super-step-loop/internals.md
+  - State Schemas and Reducers:
+      - Concept: state-schema/index.md
+      - Internals: state-schema/internals.md
+  - Graph to Pregel Compilation:
+      - Concept: compilation/index.md
+      - Internals: compilation/internals.md
+  - Send and Command:
+      - Concept: send-and-command/index.md
+      - Internals: send-and-command/internals.md
+  - Checkpointing and Persistence:
+      - Concept: checkpointing/index.md
+      - Internals: checkpointing/internals.md
+  - Interrupts, Replay, and Resume:
+      - Concept: interrupts/index.md
+      - Internals: interrupts/internals.md
+  - Streaming:
+      - Concept: streaming/index.md
+      - Internals: streaming/internals.md
+  - Retries, Caching, and Timeouts:
+      - Concept: retries-caching-timeouts/index.md
+      - Internals: retries-caching-timeouts/internals.md
+  - Subgraphs:
+      - Concept: subgraphs/index.md
+      - Internals: subgraphs/internals.md
+  - Functional API:
+      - Concept: functional-api/index.md
+      - Internals: functional-api/internals.md
   - Prebuilt Agent and End-to-End Trace:
       - Concept: capstone-react-trace/index.md
       - Internals: capstone-react-trace/internals.md
