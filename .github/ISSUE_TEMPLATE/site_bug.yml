@@ -1,0 +1,43 @@
+name: Site / Compiler Bug
+description: Report a rendering, code-annotation, Mermaid diagram, search, navigation, or build issue on the Astro site.
+title: "[Site]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: page_url
+    attributes:
+      label: Affected Page URL or Command
+      description: Live page URL, local route, or npm command where the issue occurs.
+      placeholder: "https://boljo.github.io/langgraphdocs/super-step-loop/ or npm run verify"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: subsystem
+    attributes:
+      label: Affected Subsystem
+      options:
+        - Markdown Preprocessor & Code Annotations
+        - Mermaid Diagram Rendering & Zoom Modal
+        - Client-Side Search (Cmd+K / /)
+        - Curriculum Navigation & TOC Scroll-Spy
+        - Light / Dark Theme & Typography
+        - Build & Verification Pipeline
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce & Observed Behavior
+      description: Describe what happened and what you expected to see.
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, Viewport, or Node Environment
+      placeholder: "Safari 18 on macOS (390px mobile width) or Node.js 24.x"
+    validations:
+      required: false

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Published Reference Site
+    url: https://boljo.github.io/langgraphdocs/
+    about: Browse the live 26-page LangGraph Internals technical reference.
+  - name: Upstream LangGraph Repository
+    url: https://github.com/langchain-ai/langgraph
+    about: Report runtime bugs or feature requests for the LangGraph Python packages directly upstream.

@@ -1,19 +1,33 @@
-# Gas City / Beads local state
-.beads/
-.dolt/
-*.db
-.beads-credential-key
-*.gate.lock*
-
-# Node & Astro build artifacts
+# Dependencies
 node_modules/
+
+# Astro & TypeScript build output
 dist/
 .astro/
 *.tsbuildinfo
 
-# Python / legacy artifacts & OS noise
+# Caches, logs, and local environment
+.npm/
+npm-debug.log*
+.env
+.env.*
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Local workspace & legacy tooling
 site/
 .venv/
 __pycache__/
 *.py[cod]
-.DS_Store
+.beads/
+.beads-credential-key
+.dolt/
+.gc/
+.agents/
+*.db
+*.gate.lock*

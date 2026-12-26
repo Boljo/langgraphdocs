@@ -1,17 +1,22 @@
-name: deploy
+name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [master]
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: false
+
 jobs:
   build:
+    name: Build & Verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +30,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
   deploy:
+    name: Deploy Pages
     needs: build
     runs-on: ubuntu-latest
     environment:
