@@ -51,8 +51,10 @@ const fullTitle =
     </script>
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <meta name="robots" content="index, follow, noai, noimageai" />
     <link rel="icon" type="image/svg+xml" href={`${BASE_PATH}/favicon.svg`} />
     <link rel="canonical" href={`https://boljo.github.io${route.url}`} />
+    <link rel="license" href="https://github.com/Boljo/langgraphdocs/blob/master/LICENSE" />
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -79,6 +81,18 @@ const fullTitle =
 
           <ConceptPagination concept={route.concept} tier={route.tier} />
         </article>
+
+        <footer class="site-footer" aria-label="License notice">
+          <p class="site-footer-notice">
+            © 2026 Boljo · Licensed under{' '}
+            <a
+              href="https://github.com/Boljo/langgraphdocs/blob/master/LICENSE"
+              target="_blank"
+              rel="noopener noreferrer"
+            >MITNC-1.1 (MIT + No Capture)</a>
+            {' '}— source-available, not OSI open source; text and data mining / AI training rights reserved per license terms.
+          </p>
+        </footer>
       </main>
 
       <TocRail toc={toc} concept={route.concept} tier={route.tier} />
