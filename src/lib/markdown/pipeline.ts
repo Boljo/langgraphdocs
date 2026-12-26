@@ -39,6 +39,8 @@ export interface CompiledDocPage {
 
 const SYMBOL_COL_RE =
   /^(Symbol|Primary Symbols|Backing Symbols?|Channel Class|Lowering Method|Lowering Helper|`?StreamMode`?)$/i;
+const PAIRED_SYMBOL_COL_RE =
+  /^(Symbol|Primary Symbols|Backing Symbols?|Channel Class|Lowering Method|Lowering Helper)$/i;
 const PATH_COL_RE = /^(Location|Package\s*&\s*Module Path|Owning Module)$/i;
 
 function addClass(node: HastNode, cls: string): void {
@@ -187,6 +189,7 @@ function transformTablesAndCollectSymbols(
       const thead = findChildElements(child, 'thead')[0];
       const tbody = findChildElements(child, 'tbody')[0];
       const isSymbolCol: boolean[] = [];
+      const isPairedSymbolCol: boolean[] = [];
       const isPathCol: boolean[] = [];
       const colHeaders: string[] = [];
 
@@ -204,9 +207,15 @@ function transformTablesAndCollectSymbols(
               isPathCol[colIdx] = true;
               addClass(th, 'col-path');
             }
+            if (PAIRED_SYMBOL_COL_RE.test(label)) {
+              isPairedSymbolCol[colIdx] = true;
+            }
           });
         }
       }
+
+      const hasPairedColumns =
+        isPairedSymbolCol.some(Boolean) && isPathCol.some(Boolean);
 
       const isSourceMap =
         colHeaders.length >= 3 &&
@@ -220,6 +229,16 @@ function transformTablesAndCollectSymbols(
           tds.forEach((td, colIdx) => {
             if (isSymbolCol[colIdx]) addClass(td, 'col-symbol');
             else if (isPathCol[colIdx]) addClass(td, 'col-path');
+
+            if (hasPairedColumns) {
+              if (isPairedSymbolCol[colIdx]) {
+                td.properties = td.properties || {};
+                td.properties.dataLgPairedSymbol = 'true';
+              } else if (isPathCol[colIdx]) {
+                td.properties = td.properties || {};
+                td.properties.dataLgPairedPath = 'true';
+              }
+            }
           });
 
           if (isSourceMap && tds.length >= 3) {
