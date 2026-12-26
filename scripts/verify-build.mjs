@@ -8,6 +8,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
 const DIST = path.join(ROOT, 'dist');
 const CURRICULUM_PATH = path.join(ROOT, 'src', 'data', 'curriculum.ts');
+const SOURCE_INDEX_PATH = path.join(ROOT, 'src', 'data', 'langgraph-1.3.6-source-index.json');
 
 function fail(message) {
   console.error(`✖ verify-build failed: ${message}`);
@@ -130,6 +131,19 @@ function listMarkdownFiles(dir, rel = '') {
     if (entry.isDirectory()) {
       out.push(...listMarkdownFiles(path.join(dir, entry.name), relPath));
     } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      out.push(relPath);
+    }
+  }
+  return out.sort();
+}
+
+function listHtmlFiles(dir, rel = '') {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      out.push(...listHtmlFiles(path.join(dir, entry.name), relPath));
+    } else if (entry.isFile() && entry.name.endsWith('.html')) {
       out.push(relPath);
     }
   }
@@ -429,7 +443,264 @@ for (const [routeUrl, html] of htmlByRoute.entries()) {
   }
 }
 
+// 5. LangGraph 1.3.6 Source-Reference Link & HTML Nesting Verification
+if (!fs.existsSync(SOURCE_INDEX_PATH)) {
+  fail(`Missing committed source index manifest at ${SOURCE_INDEX_PATH}`);
+}
+
+let sourceManifest;
+try {
+  sourceManifest = JSON.parse(fs.readFileSync(SOURCE_INDEX_PATH, 'utf8'));
+} catch (err) {
+  fail(`Failed to parse ${SOURCE_INDEX_PATH}: ${err.message}`);
+}
+
+if (sourceManifest.repo !== 'https://github.com/langchain-ai/langgraph') {
+  fail(
+    `Invalid source index repo "${sourceManifest.repo}" (expected "https://github.com/langchain-ai/langgraph")`
+  );
+}
+if (sourceManifest.tag !== '1.3.6') {
+  fail(`Invalid source index tag "${sourceManifest.tag}" (expected exact tag "1.3.6")`);
+}
+if (sourceManifest.commit !== '2d0dc8c66c5b11e74e58dbe7fa01a09b28158d26') {
+  fail(
+    `Invalid source index commit "${sourceManifest.commit}" (expected "2d0dc8c66c5b11e74e58dbe7fa01a09b28158d26")`
+  );
+}
+if (
+  !sourceManifest.files ||
+  typeof sourceManifest.files !== 'object' ||
+  Array.isArray(sourceManifest.files)
+) {
+  fail('Source index manifest missing valid "files" dictionary');
+}
+if (!Array.isArray(sourceManifest.directories)) {
+  fail('Source index manifest missing valid "directories" array');
+}
+if (
+  !sourceManifest.symbols ||
+  typeof sourceManifest.symbols !== 'object' ||
+  Array.isArray(sourceManifest.symbols)
+) {
+  fail('Source index manifest missing valid "symbols" dictionary');
+}
+
+const manifestFileEntries = Object.entries(sourceManifest.files);
+if (manifestFileEntries.length !== 714) {
+  fail(`Expected 714 tracked files in source index manifest, got ${manifestFileEntries.length}`);
+}
+if (sourceManifest.directories.length !== 161) {
+  fail(
+    `Expected 161 directories in source index manifest, got ${sourceManifest.directories.length}`
+  );
+}
+
+for (const [fp, lineCount] of manifestFileEntries) {
+  if (fp.includes('__pycache__') || fp.endsWith('.pyc')) {
+    fail(`Source index manifest contains forbidden __pycache__/.pyc entry: ${fp}`);
+  }
+  if (!Number.isInteger(lineCount) || lineCount < 0) {
+    fail(`Source index manifest has invalid line count ${lineCount} for ${fp}`);
+  }
+}
+
+const manifestDirSet = new Set(sourceManifest.directories);
+if (manifestDirSet.size !== 161) {
+  fail('Source index manifest "directories" contains duplicate entries');
+}
+for (const dp of sourceManifest.directories) {
+  if (typeof dp !== 'string' || dp.includes('__pycache__') || dp.endsWith('.pyc')) {
+    fail(`Source index manifest contains invalid directory entry: ${dp}`);
+  }
+}
+
+for (const [mapLabel, mapObj] of [
+  ['symbols', sourceManifest.symbols],
+  ['reexports', sourceManifest.reexports || {}],
+]) {
+  if (!mapObj || typeof mapObj !== 'object' || Array.isArray(mapObj)) {
+    fail(`Source index manifest "${mapLabel}" must be an object`);
+  }
+  for (const [fp, symTable] of Object.entries(mapObj)) {
+    if (!Object.hasOwn(sourceManifest.files, fp)) {
+      fail(`Source index manifest ${mapLabel} references unknown file "${fp}"`);
+    }
+    const maxLine = sourceManifest.files[fp];
+    for (const [sym, ln] of Object.entries(symTable || {})) {
+      if (!Number.isInteger(ln) || ln < 1 || ln > maxLine) {
+        fail(
+          `Source index manifest ${mapLabel}["${fp}"]["${sym}"] line ${ln} out of bounds (1..${maxLine})`
+        );
+      }
+    }
+  }
+}
+
+const allDistHtmlFiles = listHtmlFiles(DIST);
+if (allDistHtmlFiles.length < EXPECTED_ROUTES.length) {
+  fail(
+    `Expected at least ${EXPECTED_ROUTES.length} HTML files in dist/, found ${allDistHtmlFiles.length}`
+  );
+}
+const distHtmlSet = new Set(allDistHtmlFiles);
+for (const route of EXPECTED_ROUTES) {
+  const expectedRel = route.slug ? `${route.slug}index.html` : 'index.html';
+  if (!distHtmlSet.has(expectedRel)) {
+    fail(`Expected route HTML file missing from recursive dist/ scan: dist/${expectedRel}`);
+  }
+}
+
+const BLOB_PREFIX = 'https://github.com/langchain-ai/langgraph/blob/1.3.6/';
+const TREE_PREFIX = 'https://github.com/langchain-ai/langgraph/tree/1.3.6/';
+let totalSourceLinks = 0;
+
+for (const relHtml of allDistHtmlFiles) {
+  const htmlLabel = `dist/${relHtml}`;
+  const rawHtml = fs.readFileSync(path.join(DIST, relHtml), 'utf8');
+  const cleanHtml = rawHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+
+  // 5a. Balanced <a>...</a> and zero nested <a> tags
+  let anchorDepth = 0;
+  for (const m of cleanHtml.matchAll(/<a(?=[\s>/])[^>]*>|<\/a\s*>/gi)) {
+    const token = m[0];
+    if (token.startsWith('</')) {
+      anchorDepth -= 1;
+      if (anchorDepth < 0) {
+        fail(`${htmlLabel} contains unmatched closing </a> tag`);
+      }
+    } else if (!token.endsWith('/>')) {
+      anchorDepth += 1;
+      if (anchorDepth > 1) {
+        fail(`${htmlLabel} contains nested <a>...<a> tags near: ${token.slice(0, 140)}`);
+      }
+    }
+  }
+  if (anchorDepth !== 0) {
+    fail(`${htmlLabel} has ${anchorDepth} unclosed <a> tag(s) at EOF`);
+  }
+
+  // 5b. Per-element exclusion zones (NEVER cross-block regexes!)
+  for (const m of cleanHtml.matchAll(/<summary\b[^>]*>([\s\S]*?)<\/summary>/gi)) {
+    if (/<a(?=[\s>/])/i.test(m[1])) {
+      fail(`${htmlLabel} contains interactive <a> inside <summary>: ${m[0].slice(0, 160)}`);
+    }
+  }
+
+  for (const m of cleanHtml.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi)) {
+    if (/<a(?=[\s>/])|langchain-ai\/langgraph/i.test(m[1])) {
+      fail(`${htmlLabel} contains source link inside <pre>`);
+    }
+  }
+
+  for (const m of cleanHtml.matchAll(/<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    if (/<a(?=[\s>/])[^>]*langchain-ai\/langgraph/i.test(m[2])) {
+      fail(`${htmlLabel} contains source link inside <${m[1]}>`);
+    }
+  }
+
+  if (/data-lg-paired-(symbol|path)|dataLgPaired(Symbol|Path)/i.test(cleanHtml)) {
+    fail(`${htmlLabel} leaked transient data-lg-paired-(symbol|path) attribute`);
+  }
+
+  // 5c. 100% LangGraph GitHub URL & line-bound validation
+  for (const m of cleanHtml.matchAll(/<a(?=[\s>/])([^>]*)>/gi)) {
+    const attrs = m[1];
+    const hrefMatch = attrs.match(/\bhref=(?:"([^"]*)"|'([^']*)')/i);
+    if (!hrefMatch) continue;
+    const href = hrefMatch[1] ?? hrefMatch[2] ?? '';
+
+    if (!/langchain-ai\/langgraph|\/v1\.3\.6(?:\/|$)/i.test(href)) {
+      continue;
+    }
+
+    if (/\/(?:v1\.3\.6|main|master)(?:\/|$)/i.test(href)) {
+      fail(`${htmlLabel} contains forbidden ref (v1.3.6/main/master) in source URL: ${href}`);
+    }
+
+    const isBlob = href.startsWith(BLOB_PREFIX);
+    const isTree = href.startsWith(TREE_PREFIX);
+    if (!isBlob && !isTree) {
+      fail(`${htmlLabel} contains non-canonical LangGraph GitHub URL: ${href}`);
+    }
+
+    if (!/\btarget=(?:"_blank"|'_blank')/i.test(attrs)) {
+      fail(`${htmlLabel} source link missing target="_blank": ${href}`);
+    }
+    if (!/\brel=(?:"noopener noreferrer"|'noopener noreferrer')/i.test(attrs)) {
+      fail(`${htmlLabel} source link missing rel="noopener noreferrer": ${href}`);
+    }
+
+    const rest = href.slice(isBlob ? BLOB_PREFIX.length : TREE_PREFIX.length);
+    if (!rest || rest.startsWith('/') || rest.endsWith('/') || rest.includes('//')) {
+      fail(`${htmlLabel} source link has malformed path slashes: ${href}`);
+    }
+
+    const hashParts = rest.split('#');
+    if (hashParts.length > 2) {
+      fail(`${htmlLabel} source link contains multiple # fragments: ${href}`);
+    }
+
+    if (isTree) {
+      if (hashParts.length > 1) {
+        fail(`${htmlLabel} directory tree link must not carry # fragment: ${href}`);
+      }
+      if (!manifestDirSet.has(rest)) {
+        fail(`${htmlLabel} directory tree link points to unknown directory "${rest}": ${href}`);
+      }
+    } else {
+      const [repoPath, hashPart] = hashParts;
+      if (!repoPath || repoPath.endsWith('/') || !Object.hasOwn(sourceManifest.files, repoPath)) {
+        fail(`${htmlLabel} blob link points to unknown file "${repoPath}": ${href}`);
+      }
+      if (hashPart !== undefined) {
+        const lm = hashPart.match(/^L([1-9]\d*)(?:-L([1-9]\d*))?$/);
+        if (!lm) {
+          fail(`${htmlLabel} blob link has invalid #L fragment "#${hashPart}": ${href}`);
+        }
+        const start = Number(lm[1]);
+        const end = lm[2] !== undefined ? Number(lm[2]) : undefined;
+        const maxLine = sourceManifest.files[repoPath];
+        if (
+          maxLine < 1 ||
+          start < 1 ||
+          start > maxLine ||
+          (end !== undefined && (end <= start || end > maxLine))
+        ) {
+          fail(
+            `${htmlLabel} blob link line range #${hashPart} out of bounds (1..${maxLine}) for ${repoPath}: ${href}`
+          );
+        }
+      }
+    }
+
+    totalSourceLinks += 1;
+  }
+}
+
+// 5d. Search index purity & total source-link coverage guard
+const FORBIDDEN_SEARCH_RE =
+  /<a(?=[\s>/])|href=|noopener|github\.com\/langchain-ai\/langgraph/i;
+for (const entry of searchEntries) {
+  const fieldsToCheck = [
+    entry?.title || '',
+    entry?.snippet || '',
+    ...(Array.isArray(entry?.symbols) ? entry.symbols : []),
+  ];
+  for (const val of fieldsToCheck) {
+    if (typeof val === 'string' && FORBIDDEN_SEARCH_RE.test(val)) {
+      fail(`dist/search-index.json leaked link HTML/URL in entry "${entry?.url}": ${val}`);
+    }
+  }
+}
+
+if (totalSourceLinks < 1050) {
+  fail(
+    `Expected >= 1050 verified LangGraph 1.3.6 source links across compiled HTML, found ${totalSourceLinks}`
+  );
+}
+
 const frozenNote = FROZEN_DOCS ? ', 0 docs/ diff (--frozen-docs)' : '';
 console.log(
-  `✓ Build verified: ${EXPECTED_ROUTES.length} routes${frozenNote}, ${totalAnnotations} annotations, ${totalDrawers} drawers, ${totalMermaids} diagrams, ${totalPortals} portal cards, 100% internal link & anchor integrity.`
+  `✓ Build verified: ${EXPECTED_ROUTES.length} routes${frozenNote}, ${totalAnnotations} annotations, ${totalDrawers} drawers, ${totalMermaids} diagrams, ${totalPortals} portal cards, ${totalSourceLinks} source links, 100% internal link & anchor integrity.`
 );
