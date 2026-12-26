@@ -108,6 +108,6 @@ Corrections for upstream LangGraph source drift, coverage updates for newer pack
 
 ## License & Attribution
 
-This repository's documentation corpus and Astro site source code are licensed under the [MIT License](LICENSE) (`Copyright (c) 2026 Boljo`).
+This repository's documentation corpus and Astro site source code are licensed under the [MIT + No Capture License (`MITNC-1.1`)](LICENSE) (`SPDX-License-Identifier: LicenseRef-MITNC-1.1`, `Copyright (c) 2026 Boljo`), a source-available license (not OSI open source).
 
-The audited runtime codebase is the [LangGraph](https://github.com/langchain-ai/langgraph) project by LangChain, Inc. (also distributed under the MIT License). This repository is an independent technical reference and is not affiliated with or endorsed by LangChain, Inc.
+The audited runtime codebase is the [LangGraph](https://github.com/langchain-ai/langgraph) project by LangChain, Inc. (distributed under the MIT License). This repository is an independent technical reference and is not affiliated with or endorsed by LangChain, Inc.

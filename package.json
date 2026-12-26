@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Architectural and source-level technical reference for the LangGraph Python runtime, compiled to a static site with Astro.",
-  "license": "MIT",
+  "license": "LicenseRef-MITNC-1.1",
   "author": "Boljo",
   "homepage": "https://boljo.github.io/langgraphdocs/",
   "repository": {
